@@ -130,7 +130,7 @@ i.coin{display:inline-block;width:16px;height:16px;border-radius:50%;background:
 </head>
 <body>
 <section id="change-log" hidden data-purpose="변경이력 — 화면 비표시, 세션 확인용">
-v2 (2026-12-03, 루미 세션, 버전 2.0.0, 만든 시각 2026-12-02 23:17 UTC)
+v2 (2026-12-03, 루미 세션, 버전 2.0.0, 만든 시각 2026-12-02 23:20 UTC)
 - 사용자 지시(2026-12-03): 「발전 시켜봐 단계 500단계까지 하고 광고 붙일자리 넣고 토스 출시용으로」
 - v1 시험판(딱콩알까기_시험판_20261203_v1.html)의 손맛(당겨서 쏘기 · 질량 차 충돌 · 난간 · 말뚝 · 구멍 · 무르기 · 연승 대결)은 그대로 옮김
 - 단계 12 → 500: 도장 50곳 × 10판(10번째는 관장). 1~12판은 손으로 짠 판, 13~500판은 판 번호로 정해지는 생성 규칙(같은 번호는 늘 같은 판)
@@ -590,8 +590,10 @@ function boot(P) {
     S.stage = clamp(Math.round(Number(S.stage) || 1), 1, STAGE_MAX);
     if (!S.did) S.did = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   }
-  let saveTimer = 0;
+  /* 저장을 다 읽기 전에는 쓰지 않는다 — 토스 저장소는 읽는 데 시간이 걸려, 그 사이에 화면이 가려지거나 1초 시계가 돌면 빈 저장이 진짜 저장을 덮는다 */
+  let saveTimer = 0, saveReady = false;
   function persist(now) {
+    if (!saveReady) return;
     clearTimeout(saveTimer);
     const go = () => { try { S.ts = Date.now(); P.storage.set(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* 저장이 막혀도 판은 돈다 */ } };
     if (now) go(); else saveTimer = setTimeout(go, 300);
@@ -1419,7 +1421,7 @@ function boot(P) {
     render(); requestAnimationFrame(frame);
   }
   (async () => {
-    await loadSave();
+    await loadSave(); saveReady = true;
     dailyCheck(); heartsTick();
     const now = Date.now(), first = !S.opens;
     S.opens = (S.opens || 0) + 1;
