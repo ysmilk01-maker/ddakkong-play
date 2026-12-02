@@ -130,7 +130,7 @@ i.coin{display:inline-block;width:16px;height:16px;border-radius:50%;background:
 </head>
 <body>
 <section id="change-log" hidden data-purpose="변경이력 — 화면 비표시, 세션 확인용">
-v2 (2026-12-03, 루미 세션, 버전 2.0.0, 만든 시각 2026-12-02 23:20 UTC)
+v2 (2026-12-03, 루미 세션, 버전 2.0.0)
 - 사용자 지시(2026-12-03): 「발전 시켜봐 단계 500단계까지 하고 광고 붙일자리 넣고 토스 출시용으로」
 - v1 시험판(딱콩알까기_시험판_20261203_v1.html)의 손맛(당겨서 쏘기 · 질량 차 충돌 · 난간 · 말뚝 · 구멍 · 무르기 · 연승 대결)은 그대로 옮김
 - 단계 12 → 500: 도장 50곳 × 10판(10번째는 관장). 1~12판은 손으로 짠 판, 13~500판은 판 번호로 정해지는 생성 규칙(같은 번호는 늘 같은 판)
@@ -141,6 +141,14 @@ v2 (2026-12-03, 루미 세션, 버전 2.0.0, 만든 시각 2026-12-02 23:20 UTC)
 - 500판 성립 검사(tools/check-stages.mjs): 겹침 · 판 밖 · 나갈 곳 없음 0건. 난이도는 재지 않았음(첫 값)
 - 원천: dev\ddakkong (src/stages.js · game.js · style.css · platform-web.js), 생성기 tools/make-single.mjs
 - 그림: 전부 코드로 그림(이미지 파일 없음)
+v3 (2026-12-03, 루미 세션, 버전 2.1.0, 만든 시각 2026-12-02 23:37 UTC)
+- 사용자 지시(2026-12-03): 「화면 좌우에서 칠땐 강도 조절이 힘들다 드레그할 공간이 없어서 대책도 넣어서」
+- 원인: 당김을 알 한가운데에서 손가락까지로 쟀고 세기 최대에 판 단위 95(375 화면에서 106px)가 필요했다. 좌우 끝의 알은 화면 끝까지 37px 뿐이라 안쪽으로 칠 때 세기 27%쯤이 한계였다
+- 대책 1 — 아무 데서나 당기기: 당김을 「손가락이 처음 닿은 자리에서 움직인 만큼」으로 바꿈. 알을 톡 눌러 고르면(점선 고리) 화면 어디서 당겨도 그 알이 나간다. 내 알이 하나뿐이면 고르지 않아도 된다. 고른 것은 내 차례마다 풀린다
+- 대책 2 — 좁은 쪽 자동 보정: 손가락이 가는 쪽으로 화면 끝까지 남은 자리가 모자라면 그 자리가 세기 최대가 되게 줄임(최소 판 단위 28). 끝에 붙은 알도 직접 잡아 세기 100%까지 낼 수 있다
+- 대책 3 — 세기 숫자(%)를 알 옆에 표시, 당긴 줄은 늘 알에서부터 그림
+- 안내: 좁은 쪽으로 직접 당겨 쐈을 때 · 알을 톡 눌러 골랐을 때 한 줄 안내(각 3번까지), 잠깐 멈춤 · 설정 창에 조준 설명
+- 수치 변화: 판 500개 · 하트 · 코인 · 광고 자리 값은 그대로. 바뀐 것은 조작뿐
 </section>
 <script>
 (function(){'use strict';
@@ -339,13 +347,13 @@ function checkDef(d) {
  * 그림과 소리는 전부 코드로 만든다(dev 규칙 §8 — Web Audio 만).
  * ───────────────────────────────────────────────────────────── */
 
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 
 /* ───────── 규칙 값 (전부 첫 값) ───────── */
 const VMIN = 140, VMAX = 880;             // 가장 약하게 · 가장 세게 쳤을 때 빠르기
 const STEP = 1 / 120;                     // 계산 한 칸
 const REST = 0.92, WALL_REST = 0.78, PEG_REST = 0.9, BUMP_REST = 1.3;   // 튕기는 정도(알끼리 · 난간 · 말뚝 · 빨간 말뚝)
-const PULL0 = 10, PULL1 = 95, PICK = 26;  // 당김: 이만큼부터 세기 0 · 이만큼이면 세기 최대 · 알 잡는 여유
+const PULL0 = 10, PULL1 = 95, PICK = 26, PULL_MIN = 28;  // 당김: 이만큼부터 세기 0 · 이만큼이면 세기 최대 · 알 잡는 여유
 /* 상대 실력 — ang: 조준 흔들림(도), pw: 세기 흔들림, blunder: 엉뚱한 수를 둘 확률, top: 좋은 수 몇 개 가운데 고르나 */
 const LV = [
   { ang: 24, pw: 0.25, blunder: 0.55, top: 8 },
@@ -671,7 +679,10 @@ function boot(P) {
   let W = 0, H = 0, DPR = 1, sc = 1, ox = 0, oy = 0, floorGr = null;
   let state = 'boot', G = null, paused = false, frozen = false, tAll = 0, acc = 0, lastTs = 0, adBusy = false;
   const duel = { streak: 0 };
-  const aim = { on: false, s: null, px: 0, py: 0, pid: -1 };
+  /* ax,ay = 손가락이 처음 닿은 자리 · px,py = 지금 자리(판 단위). far = 알이 아닌 데서 당기는 중 */
+  const aim = { on: false, s: null, ax: 0, ay: 0, px: 0, py: 0, pid: -1, far: false };
+  let selId = -1, safeT = 0, safeB = 0, pickT = 0;   // selId = 골라 둔 내 알(이 알은 화면 아무 데서나 당길 수 있다)
+  const selStone = () => (G && selId >= 0 ? G.w.stones.find((o) => o.id === selId && o.side === 0 && !o.out) || null : null);
   const fx = { parts: [], rings: [], floats: [], banner: null, shake: 0, stop: 0, slow: 0 };
   const EV = [];
   const isAI = (side) => side === 1 || (G && G.mode === 'demo');
@@ -719,7 +730,7 @@ function boot(P) {
     if (mode === 'stage') def = stageDef(n);
     else { def = duelDef(mode === 'duel' ? n : 0); if (mode === 'demo') def.lvl = 3; }
     G = { mode, n: n || 0, def, w: makeWorld(def), turn: 0, phase: 'intro', t: 0, lvl: def.lvl, lost: 0, snap: null, undoFree: 1, undoAds: 0, undoUsed: 0, ai: null, shot: null, outs: [0, 0], shooter: -1, moving: false, result: null, shown: false, shots: 0, heartTaken: false, out: null };
-    acc = 0; aim.on = false; fx.parts.length = 0; fx.rings.length = 0; fx.floats.length = 0; fx.banner = null; fx.shake = 0; fx.stop = 0; fx.slow = 0;
+    acc = 0; aim.on = false; selId = -1; fx.parts.length = 0; fx.rings.length = 0; fx.floats.length = 0; fx.banner = null; fx.shake = 0; fx.stop = 0; fx.slow = 0;
     if (mode !== 'demo') {
       showPlay(); updateHud(); plat('swipeBack', false);   // 아이폰 토스: 왼쪽 가장자리에서 알을 당겨도 뒤로 가지 않게
       track(mode === 'stage' ? 'st_start' : 'duel_start', { n: mode === 'stage' ? n : duel.streak });
@@ -728,7 +739,7 @@ function boot(P) {
   }
   function nextTurn() {
     const g = G; g.t = 0;
-    if (isAI(g.turn)) { aiPrepare(g.turn); g.phase = 'think'; } else g.phase = 'aim';
+    if (isAI(g.turn)) { aiPrepare(g.turn); g.phase = 'think'; } else { g.phase = 'aim'; selId = -1; }
     updateHud();
   }
   function launch(s, ang, pw) {
@@ -820,9 +831,20 @@ function boot(P) {
   }
 
   /* ───────── 조준 ───────── */
+  /* 당김 = 손가락이 처음 닿은 자리에서 움직인 만큼이다(알 한가운데부터가 아니다). 그래서 알을 고른 뒤에는 화면 어디서 당겨도 같은 세기가 나온다.
+   * 손가락이 가는 쪽으로 화면 끝까지 자리가 모자라면(좌우 끝에 있는 알을 안쪽으로 칠 때) 그 남은 자리가 세기 최대가 되게 줄인다.
+   * 안 그러면 끝에 붙은 알은 세기 27%쯤까지만 낼 수 있었다(375 화면에서 왼쪽 끝 알: 남은 자리 37px, 세기 최대에 필요한 당김 106px). */
   function aimShot() {
-    const s = aim.s, dx = s.x - aim.px, dy = s.y - aim.py, d = Math.hypot(dx, dy);
-    return { ang: Math.atan2(dy, dx), pw: clamp((d - PULL0) / (PULL1 - PULL0), 0, 1) };
+    const dx = aim.ax - aim.px, dy = aim.ay - aim.py, d = Math.hypot(dx, dy);
+    let full = PULL1;
+    if (d > 0.01) {
+      const ux = -dx / d, uy = -dy / d, sx = ox + aim.ax * sc, sy = oy + aim.ay * sc, m = 4;
+      const tx = ux > 1e-6 ? (W - m - sx) / ux : ux < -1e-6 ? (m - sx) / ux : 1e9;
+      const ty = uy > 1e-6 ? (H - safeB - m - sy) / uy : uy < -1e-6 ? (safeT + m - sy) / uy : 1e9;
+      full = clamp(Math.max(0, Math.min(tx, ty)) / sc, PULL_MIN, PULL1);
+    }
+    const dead = Math.max(4, PULL0 * full / PULL1);
+    return { ang: Math.atan2(dy, dx), pw: clamp((d - dead) / (full - dead), 0, 1), tight: full < PULL1 * 0.8, d, full };
   }
 
   /* ───────── 무르기 — 내 마지막 수 앞으로 되돌린다. 판마다 1번 무료, 그 뒤는 광고 ───────── */
@@ -837,7 +859,7 @@ function boot(P) {
     const g = G;
     const go = () => {
       g.w.stones = g.snap.stones.map((s) => Object.assign({}, s)); g.lost = g.snap.lost; g.snap = null;
-      g.turn = 0; g.phase = 'aim'; g.t = 0; g.result = null; g.shown = false; g.out = null; g.undoUsed++;
+      g.turn = 0; g.phase = 'aim'; g.t = 0; g.result = null; g.shown = false; g.out = null; g.undoUsed++; aim.on = false; selId = -1;
       if (g.heartTaken) { giveHeart(1); g.heartTaken = false; }      // 졌다가 무르면 하트도 돌려준다
       fx.floats.length = 0; fx.banner = null; closeModal(); updateHud(); toast('한 수 물렀어요');
       track('undo', { m: g.mode, n: g.n });
@@ -903,7 +925,8 @@ function boot(P) {
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); floorGr = null;
     /* 위는 판 정보 두 줄, 아래는 알을 뒤로 당길 자리 — 안전영역만큼 판을 같이 줄인다(여백만 주면 판이 가려진다) */
     /* 처음 화면은 위에 하트 · 코인 줄과 제목이 있어 판을 더 내린다 — 토스에서 상태바만큼 밀리면 제목이 판에 겹친다 */
-    const ins = insets(), top = ins.t + (state === 'play' ? 102 : 144), bot = ins.b + Math.max(128, H * 0.2), side = 20;
+    const ins = insets(); safeT = ins.t; safeB = ins.b;
+    const top = ins.t + (state === 'play' ? 102 : 144), bot = ins.b + Math.max(128, H * 0.2), side = 20;
     sc = Math.max(0.5, Math.min((W - side * 2) / BW, (H - top - bot) / BH));
     ox = (W - BW * sc) / 2; oy = top + ((H - top - bot) - BH * sc) / 2;
   }
@@ -1025,13 +1048,20 @@ function boot(P) {
       return;
     }
     if (!aim.on || G0.phase !== 'aim') return;
-    const s = aim.s, sh = aimShot();
-    g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(aim.px, aim.py); g.stroke(); g.setLineDash([]);
-    g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.arc(aim.px, aim.py, 11, 0, TAU); g.fill();
+    const s = aim.s, sh = aimShot(), hx = s.x + (aim.px - aim.ax), hy = s.y + (aim.py - aim.ay);
+    /* 당긴 줄은 늘 알에서부터 그린다 — 손가락이 다른 데 있어도 얼마나 당겼는지가 알 옆에 보인다 */
+    g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(hx, hy); g.stroke(); g.setLineDash([]);
+    g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.arc(hx, hy, 11, 0, TAU); g.fill();
+    if (aim.far) {   // 떨어져서 당기는 중 — 손가락이 처음 닿은 자리와 지금 자리
+      g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 2; g.beginPath(); g.moveTo(aim.ax, aim.ay); g.lineTo(aim.px, aim.py); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(aim.ax, aim.ay, 4, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(aim.px, aim.py, 13, 0, TAU); g.stroke();
+    }
     if (sh.pw < 0.06) return;
     const v = speedOf(sh.pw), dx = Math.cos(sh.ang), dy = Math.sin(sh.ang), c = cast(G0.w, s, dx, dy, v * v / (2 * dec));
     const hue = lerp(158, 8, sh.pw), col = `hsl(${hue},85%,62%)`, bad = c.kind === 'out';
     g.strokeStyle = col; g.lineWidth = 3.4; g.lineCap = 'round'; g.beginPath(); g.arc(s.x, s.y, s.r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * sh.pw); g.stroke();   // 세기 눈금
+    { const qx = -dy, qy = dx, sg = ((BW / 2 - s.x) * qx + (BH / 2 - s.y) * qy) < 0 ? -1 : 1; sText(g, Math.round(sh.pw * 100) + '%', s.x + qx * sg * (s.r + 21), s.y + qy * sg * (s.r + 21), 12.5, '#ffffff'); }   // 세기 숫자 — 쏘는 길 옆, 판 안쪽으로
     g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2.6; g.setLineDash([1, 8]); g.beginPath(); g.moveTo(s.x + dx * s.r, s.y + dy * s.r); g.lineTo(s.x + dx * c.d, s.y + dy * c.d); g.stroke(); g.setLineDash([]);
     const gx = s.x + dx * c.d, gy = s.y + dy * c.d;
     g.lineWidth = 2; g.strokeStyle = bad ? 'rgba(255,110,110,.95)' : 'rgba(255,255,255,.85)'; g.fillStyle = bad ? 'rgba(255,90,90,.25)' : 'rgba(255,255,255,.12)';
@@ -1072,6 +1102,10 @@ function boot(P) {
     drawAim();
     const list = w.stones.slice().sort((a, b) => (a.out === b.out ? a.y - b.y : a.out ? -1 : 1));
     for (const s of list) drawStone(g, s, look && look !== s ? look : null, sk, !!bs.dark && w.surf === 'wood');
+    if (G.mode !== 'demo' && G.phase === 'aim' && G.turn === 0 && !aim.on) {   // 골라 둔 알 — 점선 고리가 돈다
+      const q = selStone();
+      if (q) { const k = 0.5 + 0.5 * Math.sin(tAll * 5); g.strokeStyle = `rgba(255,255,255,${0.6 + 0.35 * k})`; g.lineWidth = 2.4; g.setLineDash([5, 5]); g.lineDashOffset = -tAll * 14; g.beginPath(); g.arc(q.x, q.y, q.r + 6 + k * 1.5, 0, TAU); g.stroke(); g.setLineDash([]); g.lineDashOffset = 0; }
+    }
     drawTutorial();
     for (const r of fx.rings) { const k = r.t / 0.32; g.globalAlpha = 1 - k; g.strokeStyle = '#ffffff'; g.lineWidth = 3 * (1 - k) + 0.8; g.beginPath(); g.arc(r.x, r.y, 6 + 26 * (1 - Math.pow(1 - k, 3)), 0, TAU); g.stroke(); }
     for (const p of fx.parts) { const a = 1 - p.t / p.life; g.globalAlpha = a; g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, p.r * (0.5 + 0.5 * a), 0, TAU); g.fill(); }
@@ -1094,6 +1128,8 @@ function boot(P) {
     clearTimeout(toastT); toastT = setTimeout(() => { el.style.opacity = '0'; toastT = setTimeout(() => { el.hidden = true; }, 260); }, ms || 2600);
   }
   function hint(k, msg) { if (S.hints[k]) return; S.hints[k] = 1; persist(); toast(msg, 3400); }
+  function hintN(k, n, msg) { const c = S.hints[k] || 0; if (c >= n) return; S.hints[k] = c + 1; persist(); toast(msg, 3800); }
+  const AIM_NOTE = '<p class="note">조준 — 내 알을 잡고 뒤로 당겼다 놓아요.<br>자리가 좁으면 알을 톡 눌러 고른 뒤, 화면 아무 데서나 당겨도 돼요.</p>';
   function openModal(html, onAct, opt) {
     const sh = $('sheet'), keep = opt && opt.still ? sh.scrollTop : 0;
     sh.style.animation = opt && opt.still ? 'none' : '';
@@ -1308,7 +1344,7 @@ function boot(P) {
     persist(true); return true;
   }
   function openSettings(still) {
-    openModal(`<h2 class="h">설정</h2>${setRows()}<p class="note">딱콩 알까기 ${VERSION}</p><button class="btn sub" data-a="close">닫기</button>`, (a) => {
+    openModal(`<h2 class="h">설정</h2>${setRows()}${AIM_NOTE}<p class="note">딱콩 알까기 ${VERSION}</p><button class="btn sub" data-a="close">닫기</button>`, (a) => {
       if (toggleSet(a)) openSettings(true); else closeModal();
     }, { still });
   }
@@ -1317,7 +1353,7 @@ function boot(P) {
     const g = G, cost = g.mode === 'stage' && g.shots > 0;
     openModal(`<h2 class="h">잠깐 멈춤</h2><button class="btn main" data-a="go">계속하기</button>
       ${g.mode === 'stage' ? '<div class="row"><button class="btn sub" data-a="retry">이 판 다시</button><button class="btn sub" data-a="home">처음으로</button></div>' : '<button class="btn sub" data-a="home">그만하기</button>'}
-      ${cost ? '<p class="note">판을 시작한 뒤에 나가면 하트 1개를 써요.</p>' : ''}${setRows()}`, (a) => {
+      ${cost ? '<p class="note">판을 시작한 뒤에 나가면 하트 1개를 써요.</p>' : ''}${setRows()}${AIM_NOTE}`, (a) => {
       if (a === 'go') { closeModal(); return; }
       if (toggleSet(a)) { openPause(true); return; }
       if (cost) { takeHeart(); track('st_quit', { n: g.n, sh: g.shots }); }
@@ -1333,10 +1369,15 @@ function boot(P) {
     ensureAudio();
     if (state !== 'play' || paused || !G || G.phase !== 'aim' || G.turn !== 0 || aim.on) return;
     e.preventDefault();
-    const [x, y] = toBoard(e); let best = null, bd = 1e9;
-    for (const s of G.w.stones) { if (s.side !== 0 || s.out) continue; const d = Math.hypot(s.x - x, s.y - y) - s.r; if (d < bd) { bd = d; best = s; } }
-    if (!best || bd > PICK) { hint('pick', '내 알(흰 알)을 잡고 뒤로 당겨요'); return; }
-    aim.on = true; aim.s = best; aim.px = x; aim.py = y; aim.pid = e.pointerId;
+    const [x, y] = toBoard(e); let best = null, bd = 1e9, mine = 0, only = null;
+    for (const s of G.w.stones) { if (s.side !== 0 || s.out) continue; mine++; only = s; const d = Math.hypot(s.x - x, s.y - y) - s.r; if (d < bd) { bd = d; best = s; } }
+    /* 알을 직접 잡았으면 그 알. 아니면 골라 둔 알(없으면, 내 알이 하나뿐일 때 그 알)을 떨어진 자리에서 당긴다 */
+    let s = null, far = false;
+    if (best && bd <= PICK) s = best;
+    else { s = selStone() || (mine === 1 ? only : null); far = !!s; }
+    if (!s) { const now = performance.now(); if (now - pickT > 2500) { pickT = now; toast('먼저 내 알을 눌러 고르세요', 1800); } return; }
+    selId = s.id;
+    aim.on = true; aim.s = s; aim.ax = aim.px = x; aim.ay = aim.py = y; aim.far = far; aim.pid = e.pointerId;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
   });
   cv.addEventListener('pointermove', (e) => { if (!aim.on || e.pointerId !== aim.pid) return; e.preventDefault(); const [x, y] = toBoard(e); aim.px = x; aim.py = y; });
@@ -1346,9 +1387,16 @@ function boot(P) {
     if (cancel || paused || !G || G.phase !== 'aim') return;
     const [x, y] = toBoard(e); aim.px = x; aim.py = y;
     const sh = aimShot();
-    if (sh.pw < 0.06) { toast('조금 더 길게 당겼다 놓아요', 1800); return; }
+    if (sh.pw < 0.06) {
+      /* 톡 누르기만 했으면 「골랐다」 — 이제 넓은 데서 당기면 된다 */
+      if (sh.d < 5) { if (!aim.far) { haptic('tap'); hintN('sel', 3, '알을 골랐어요. 이제 화면 아무 데서나 당겨서 쏠 수 있어요'); } }
+      else toast('조금 더 길게 당겼다 놓아요', 1800);
+      return;
+    }
     if (!S.tut) { S.tut = 1; persist(); }
+    const tight = sh.tight && !aim.far;
     launch(aim.s, sh.ang, sh.pw);
+    if (tight) hintN('far', 3, '자리가 좁을 땐 알을 톡 누른 뒤, 화면 넓은 곳에서 당겨 보세요');
   }
   cv.addEventListener('pointerup', (e) => pointerEnd(e, false));
   cv.addEventListener('pointercancel', (e) => pointerEnd(e, true));
@@ -1411,6 +1459,9 @@ function boot(P) {
       freeze(v) { frozen = !!v; return frozen; },
       set(k, v) { S[k] = v; persist(true); if (state === 'home') renderHome(); return S[k]; },
       home() { goHome(); }, stageDef, adLeft,
+      get sel() { return selId; }, get aim() { return aim.on ? Object.assign({ on: true, far: aim.far, id: aim.s.id }, aimShot()) : { on: false }; },
+      /* 알을 판 좌표로 옮긴다 — 가장자리 조작 확인용 */
+      place(id, x, y) { const o = G && G.w.stones.find((q) => q.id === id); if (!o) return false; o.x = x; o.y = y; o.vx = 0; o.vy = 0; return true; },
     };
   }
 
