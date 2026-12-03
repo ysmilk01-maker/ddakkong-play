@@ -51,6 +51,8 @@ svg{display:block}
 #bar{position:fixed;left:0;right:0;bottom:calc(var(--sab) + 14px);display:flex;justify-content:center;gap:10px;pointer-events:none}
 #bar button{pointer-events:auto;display:inline-flex;align-items:center;gap:7px;min-height:46px;padding:0 20px;border-radius:999px;background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:#fff;font-size:14.5px;font-weight:700;transition:transform .08s}
 #bar button:active{transform:scale(.96)}
+#bar button[hidden]{display:none}
+#bar button i.coin{width:15px;height:15px}
 #bar button svg{width:17px;height:17px;fill:currentColor;opacity:.85}
 #bar button b{min-width:20px;height:20px;line-height:20px;padding:0 5px;border-radius:10px;background:rgba(255,207,77,.2);color:var(--gold);font-size:12.5px;text-align:center}
 .tagad{display:inline-block;margin-right:6px;padding:1px 6px;border-radius:5px;background:var(--gold);color:#3a2a1a;font-size:11px;font-weight:900;vertical-align:1px}
@@ -92,6 +94,9 @@ i.coin{display:inline-block;width:16px;height:16px;border-radius:50%;background:
 .btn.sub.s{min-height:58px;gap:4px;padding:8px 4px;font-size:13.5px}
 .btn.sub.s svg{width:20px;height:20px;fill:currentColor;opacity:.88}
 .sheet .btn.sub{background:var(--pad);box-shadow:0 3px 0 var(--pad-d);color:var(--ink);margin-bottom:3px}
+/* 코인으로 사는 단추 — 광고 단추(금빛)와 헷갈리지 않게 흰 바탕 */
+.btn.pay{flex-direction:row;gap:7px;background:#fff;color:var(--ink);box-shadow:0 3px 0 var(--pad-d),inset 0 0 0 1.5px rgba(51,36,26,.14);margin-bottom:3px}
+.sheet .row .btn.ad,.sheet .row .btn.pay{font-size:14.5px;padding:8px 6px}
 .btn.ad{flex-direction:row;background:linear-gradient(180deg,#ffe27e,#ffc93a);color:#3a2a1a;box-shadow:0 4px 0 var(--gold-d),inset 0 1px 0 rgba(255,255,255,.6);margin-bottom:4px}
 .btn.rowb{flex-direction:row;justify-content:space-between;padding:8px 18px}
 .btn.rowb b{color:var(--mint-d)}
@@ -159,6 +164,11 @@ i.coin{display:inline-block;width:16px;height:16px;border-radius:50%;background:
 /* 좁은 화면(350px 아래) — 이름 줄이 토스 단추 자리에 밀려 잘리지 않게 글자를 조금 줄인다 */
 @media (max-width:350px){#hud .r1{gap:7px}#hName{font-size:15px}#hSurf{padding:3px 8px;font-size:10.5px}.btn.card small{font-size:11px}}
 
+/* 창 안의 줄은 눌리지 않게 — 자리가 모자라면 줄이 찌그러지지 않고 창이 스크롤된다 */
+.sheet>*{flex:none}
+/* 낮은 화면(620px 아래) — 결과 창이 스크롤 없이 들어가게 여백과 단추 높이를 조금 줄인다(누르는 자리 48 이상 유지) */
+@media (max-height:620px){.sheet{padding:18px 16px 14px;gap:8px}.sheet h2{font-size:26px}.sheet .btn{min-height:48px}.sheet .btn.main{min-height:56px;font-size:18px}}
+
 </style>
 </head>
 <body>
@@ -182,7 +192,7 @@ v3 (2026-12-03, 루미 세션, 버전 2.1.0)
 - 대책 3 — 세기 숫자(%)를 알 옆에 표시, 당긴 줄은 늘 알에서부터 그림
 - 안내: 좁은 쪽으로 직접 당겨 쐈을 때 · 알을 톡 눌러 골랐을 때 한 줄 안내(각 3번까지), 잠깐 멈춤 · 설정 창에 조준 설명
 - 수치 변화: 판 500개 · 하트 · 코인 · 광고 자리 값은 그대로. 바뀐 것은 조작뿐
-v4 (2026-12-03, 루미 세션, 버전 2.2.0, 만든 시각 2026-12-03 00:20 UTC)
+v4 (2026-12-03, 루미 세션, 버전 2.2.0)
 - 사용자 지시(2026-12-03): 「토스용 제작 규칙 노션 확인하고 배경 UI 등 세련되게 바꿔봐」
 - 읽은 규칙(노션 나인투식스랩 › 앱 개발 현황): 「앱인토스 UI 설계 체크리스트 — 우측 상단 네이티브 메뉴 안전영역」 · 「게임 제작 공통 규칙 — 음악 · 효과음」 · 「게임 제작 공통 규칙 — 아이폰 화면 가장자리 제스처 지연」(앱인토스에는 걸 수 없는 규칙)
 - 배경: 단색 초록 → 도장 다섯 곳(50판)마다 바뀌는 빛깔 10가지 + 연승 대결 전용 1가지, 판 뒤 불빛 · 은은한 빛 번짐 · 잔 점 · 가장자리 그늘 · 떠다니는 빛 알갱이
@@ -193,6 +203,14 @@ v4 (2026-12-03, 루미 세션, 버전 2.2.0, 만든 시각 2026-12-03 00:20 UTC)
 - 창: 종이빛 바탕 · 입체 단추 · 별이 하나씩 튀어나옴. 창 위쪽을 토스 단추 높이(40px)만큼 더 띄움
 - 규칙 맞춤: 누르는 자리 44px 이상(하트 칩 · 탭 · 작은 단추 · 멈춤), 토스 화면 흉내(?toss)에 오른쪽 위 단추 그림을 띄워 겹침 확인
 - 수치 변화: 없음. 판 · 물리 · 하트 · 코인 · 광고 자리 그대로
+v5 (2026-12-03, 루미 세션, 버전 2.3.0, 만든 시각 2026-12-03 00:34 UTC)
+- 사용자 지시(2026-12-03): 「코인으로 하트·무르기도 살 수 있게 넣어봐」
+- 왜: 코인(판에서 버는 것 · 매일 선물)을 쓸 곳이 꾸미기 하나뿐이라, 꾸미기를 다 사면 코인과 선물이 쓸모가 없었다
+- 하트: 하트 창에 「코인 60으로 1개 채우기」. 코인이 모자라면 단추가 꺼지고 「코인이 모자라요」. 판에 들어가려다 뜬 창에서 사면 바로 그 판으로 들어간다
+- 무르기: 판마다 무료 1번을 쓴 뒤, 판 아래에 광고 단추와 코인 단추(40)가 나란히. 졌을 때 결과 창에도 같이. 광고와 코인을 합쳐 한 판에 2번까지(UNDO_ADS 그대로)
+- 광고가 없는 상태(지면 ID 없음 · 하루 상한)에서도 코인으로는 채우고 무를 수 있다
+- 기록 이름: heart_coin · undo_coin (서버 표가 들어간 뒤부터 쌓인다)
+- 수치 변화: 있음 — HEART_COIN 60 · UNDO_COIN 40 신설(첫 값, 재지 않음). 나머지 값은 그대로
 </section>
 <script>
 (function(){'use strict';
@@ -391,7 +409,7 @@ function checkDef(d) {
  * 그림과 소리는 전부 코드로 만든다(dev 규칙 §8 — Web Audio 만).
  * ───────────────────────────────────────────────────────────── */
 
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 
 /* ───────── 규칙 값 (전부 첫 값) ───────── */
 const VMIN = 140, VMAX = 880;             // 가장 약하게 · 가장 세게 쳤을 때 빠르기
@@ -412,7 +430,9 @@ const MAXH = 5, HEART_MS = 20 * 60 * 1000;     // 하트 5개, 20분에 1개
 const DUEL_FREE = 3;                            // 연승 대결 하루 무료 판 수
 /* 광고 자리와 하루 상한 — 판에 들어가는 문(heart · duel)과 지금 원하는 것(undo)을 앞에 둔다 */
 const AD_CAP = { heart: 5, undo: 12, double: 12, gift: 1, duel: 10 };
-const UNDO_ADS = 2;                             // 한 판에서 광고로 무를 수 있는 횟수
+const UNDO_ADS = 2;                             // 한 판에서 무료 1번 뒤에 더 무를 수 있는 횟수(광고 · 코인 합쳐서)
+const HEART_COIN = 60;                          // 코인으로 하트 1개
+const UNDO_COIN = 40;                           // 코인으로 한 수 무르기
 const GIFT = [30, 40, 50, 60, 80, 100, 200];    // 매일 선물 7일 주기
 
 const STONE_SKINS = [
@@ -477,7 +497,7 @@ const TEMPLATE = `
     <span class="cnt en"><b id="hEn">0</b><i></i></span>
   </div></div>
 </div>
-<div id="bar" hidden><button id="undoBtn">무르기</button></div>
+<div id="bar" hidden><button id="undoBtn">무르기</button><button id="undoCoinBtn" hidden></button></div>
 <div id="home" class="screen" hidden>
   <div class="top">
     <div id="chips">
@@ -918,24 +938,32 @@ function boot(P) {
     return { ang: Math.atan2(dy, dx), pw: clamp((d - dead) / (full - dead), 0, 1), tight: full < PULL1 * 0.8, d, full };
   }
 
-  /* ───────── 무르기 — 내 마지막 수 앞으로 되돌린다. 판마다 1번 무료, 그 뒤는 광고 ───────── */
-  const undoAdOk = () => !!G && G.undoAds < UNDO_ADS && adOk('undo');
-  function canUndo() {
+  /* ───────── 무르기 — 내 마지막 수 앞으로 되돌린다. 판마다 1번 무료, 그 뒤는 광고나 코인(합쳐서 UNDO_ADS 번) ───────── */
+  const undoPaidLeft = () => !!G && G.undoAds < UNDO_ADS;
+  const undoAdOk = () => undoPaidLeft() && adOk('undo');
+  const undoCoinOk = () => undoPaidLeft() && S.coins >= UNDO_COIN;
+  function undoPhaseOk() {
     const g = G; if (!g || g.mode === 'demo' || !g.snap) return false;
-    if (!(g.undoFree > 0 || undoAdOk())) return false;
     return (g.phase === 'aim' && g.turn === 0) || (g.phase === 'end' && g.result !== 'win');
   }
-  function doUndo() {
+  function canUndo() { return undoPhaseOk() && (G.undoFree > 0 || undoAdOk() || undoCoinOk()); }
+  function doUndo(how) {
     if (!canUndo() || adBusy) return;
     const g = G;
-    const go = () => {
+    const go = (msg) => {
       g.w.stones = g.snap.stones.map((s) => Object.assign({}, s)); g.lost = g.snap.lost; g.snap = null;
       g.turn = 0; g.phase = 'aim'; g.t = 0; g.result = null; g.shown = false; g.out = null; g.undoUsed++; aim.on = false; selId = -1;
       if (g.heartTaken) { giveHeart(1); g.heartTaken = false; }      // 졌다가 무르면 하트도 돌려준다
-      fx.floats.length = 0; fx.banner = null; closeModal(); updateHud(); toast('한 수 물렀어요');
+      fx.floats.length = 0; fx.banner = null; closeModal(); updateHud(); toast(msg || '한 수 물렀어요');
       track('undo', { m: g.mode, n: g.n });
     };
     if (g.undoFree > 0) { g.undoFree--; go(); return; }
+    if (how === 'coin') {                                            // 코인으로 — 광고가 없는 곳에서도 된다
+      if (!undoCoinOk()) return;
+      S.coins -= UNDO_COIN; g.undoAds++; persist(true); sfx.coin(); track('undo_coin', { m: g.mode, n: g.n });
+      go(`코인 ${UNDO_COIN}개로 한 수 물렀어요`); return;
+    }
+    if (!undoAdOk()) return;
     watchAd('undo').then((ok) => { if (ok && G === g) { g.undoAds++; go(); } });
   }
 
@@ -1344,8 +1372,14 @@ function boot(P) {
     if (g.phase === 'end') { t.textContent = '끝'; t.className = ''; }
     else if (g.phase === 'intro') { t.textContent = '준비'; t.className = ''; }
     else if (g.phase === 'aim' || g.phase === 'think' || g.phase === 'aiAim') { const me = g.turn === 0; t.textContent = me ? '내 차례' : '상대 차례'; t.className = me ? 'me' : 'en'; }
-    const u = $('undoBtn'); u.disabled = !canUndo();
-    u.innerHTML = g.undoFree > 0 ? `${IC.undo}무르기<b>${g.undoFree}</b>` : undoAdOk() ? `<span class="tagad">광고</span>무르기` : `${IC.undo}무르기 끝`;
+    /* 무료가 남았으면 무료 단추 하나. 다 썼으면 광고 단추(광고가 될 때만)와 코인 단추를 나란히 */
+    const u = $('undoBtn'), uc = $('undoCoinBtn'), ph = undoPhaseOk(), paid = g.undoFree <= 0 && undoPaidLeft();
+    if (g.undoFree > 0) { u.hidden = false; u.disabled = !ph; u.innerHTML = `${IC.undo}무르기<b>${g.undoFree}</b>`; }
+    else if (paid && adOk('undo')) { u.hidden = false; u.disabled = !ph; u.innerHTML = '<span class="tagad">광고</span>무르기'; }
+    else if (paid) u.hidden = true;
+    else { u.hidden = false; u.disabled = true; u.innerHTML = `${IC.undo}무르기 끝`; }
+    uc.hidden = !paid; uc.disabled = !(ph && S.coins >= UNDO_COIN);
+    if (paid) uc.innerHTML = `<i class="coin"></i>${UNDO_COIN} 무르기`;
   }
 
   /* 도장깨기 — 하트가 있어야 들어간다. 이기면 하트를 쓰지 않는다 */
@@ -1391,7 +1425,14 @@ function boot(P) {
   }
   function renderResult(still) {
     const g = G, o = g.out, res = o.res;
-    const undo = canUndo() ? `<button class="btn ad" data-a="undo">${g.undoFree > 0 ? '한 수 무르고 이어하기' : '<span class="tagad">광고</span>보고 한 수 무르기'}</button>` : '';
+    let undo = '';
+    if (undoPhaseOk()) {
+      const ad = undoAdOk(), coin = undoCoinOk();
+      if (g.undoFree > 0) undo = '<button class="btn ad" data-a="undo">한 수 무르고 이어하기</button>';
+      else if (ad && coin) undo = `<div class="row"><button class="btn ad" data-a="undo"><span class="tagad">광고</span>무르기</button><button class="btn pay" data-a="undoc"><i class="coin"></i>${UNDO_COIN} 무르기</button></div>`;
+      else if (ad) undo = '<button class="btn ad" data-a="undo"><span class="tagad">광고</span>보고 한 수 무르기</button>';
+      else if (coin) undo = `<button class="btn pay" data-a="undoc"><i class="coin"></i>코인 ${UNDO_COIN}으로 한 수 무르기</button>`;
+    }
     const gain = o.coins ? `<p class="gain"><i class="coin"></i> +${fmt(o.coins * (o.x2 ? 2 : 1))}${o.x2 ? ' (2배)' : ''}</p>` : '';
     const dbl = o.coins && !o.x2 && adOk('double') ? '<button class="btn ad" data-a="double"><span class="tagad">광고</span>보고 코인 2배</button>' : '';
     let shareOk = false; try { shareOk = !!P.share.supported(); } catch (e) { shareOk = false; }
@@ -1419,6 +1460,7 @@ function boot(P) {
     }
     openModal(h, (a) => {
       if (a === 'undo') doUndo();
+      else if (a === 'undoc') doUndo('coin');
       else if (a === 'double') watchAd('double').then((ok) => { if (ok && G === g && !o.x2) { o.x2 = true; S.coins += o.coins; persist(true); sfx.coin(); track('double', { m: g.mode, c: o.coins }); renderResult(true); toast('코인을 2배로 받았어요'); } });
       else if (a === 'share') { const msg = g.mode === 'stage' ? `딱콩 알까기 ${g.n}번 「${g.def.who}」를 별 ${o.st}개로 이겼어요!` : `딱콩 알까기 연승 대결 ${duel.streak}연승!`; Promise.resolve(P.share.send(msg)).then((ok) => { if (ok) track('share', { m: g.mode }); }).catch(() => {}); }
       else if (a === 'next') { closeModal(); tryStage(g.n + 1); }
@@ -1433,13 +1475,21 @@ function boot(P) {
     let shown = -1;
     const draw = (still) => {
       heartsTick(); shown = S.hearts;
-      const full = S.hearts >= MAXH, ad = !full && adOk('heart');
+      const full = S.hearts >= MAXH, ad = !full && adOk('heart'), can = S.coins >= HEART_COIN;
       openModal(`<h2 class="h">하트</h2><div class="hearts">${[0, 1, 2, 3, 4].map((i) => heartSvg(i < S.hearts)).join('')}</div>
         <p class="msg" id="hMsg">${full ? '하트가 가득 찼어요' : `다음 하트까지 ${mmss(nextHeartIn())}`}</p>
         <p class="note">판에서 지거나 도중에 나가면 하트 1개를 써요.<br>이기면 쓰지 않아요. 20분마다 1개씩 차요.</p>
         ${ad ? '<button class="btn ad" data-a="ad"><span class="tagad">광고</span>보고 가득 채우기</button>' : ''}
+        ${full ? '' : `<button class="btn pay" data-a="coin"${can ? '' : ' disabled'}><i class="coin"></i>코인 ${HEART_COIN}으로 1개 채우기</button><p class="note">가진 코인 ${fmt(S.coins)}${can ? '' : ' · 코인이 모자라요'}</p>`}
         <button class="btn sub" data-a="close">닫기</button>`, (a) => {
         if (a === 'ad') watchAd('heart').then((ok) => { if (ok) { S.hearts = MAXH; S.heartAt = Date.now(); persist(true); sfx.coin(); track('hearts_ad'); toast('하트를 가득 채웠어요'); done(true); } });
+        else if (a === 'coin') {                                     // 코인으로 1개 — 판에 들어가려던 길이면 바로 그 판으로
+          heartsTick();
+          if (S.hearts < MAXH && S.coins >= HEART_COIN) {
+            S.coins -= HEART_COIN; giveHeart(1); sfx.coin(); track('heart_coin'); toast('하트 1개를 채웠어요');
+            if (after) done(true); else { if (state === 'home') renderHome(); draw(true); }
+          } else draw(true);
+        }
         else done(false);
       }, { still, back: () => done(false), tick: () => { heartsTick(); if (S.hearts !== shown) { draw(true); return; } const el = $('hMsg'); if (el && S.hearts < MAXH) el.textContent = `다음 하트까지 ${mmss(nextHeartIn())}`; } });
     };
@@ -1601,7 +1651,8 @@ function boot(P) {
   tap('heartChip', () => openHearts());
   tap('rankBtn', () => { Promise.resolve(P.rank.open()).then((ok) => { if (!ok) toast('순위를 열지 못했어요'); }).catch(() => {}); });
   tap('pauseBtn', () => openPause());
-  tap('undoBtn', doUndo);
+  tap('undoBtn', () => doUndo());
+  tap('undoCoinBtn', () => doUndo('coin'));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       if (AC && AC.state === 'running') { try { AC.suspend(); } catch (e) { /* 무시 */ } }
